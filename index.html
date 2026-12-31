@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tagungskalkulator (Demo) – Zum Deutschen Hause</title>
+<meta name="claude:search" content="Tagungskalkulator (Demo) für das Haus Zum Deutschen Hause. Personenzahl, Saal, Bestuhlung, Tagungspauschale, Kaffeepausen, Zimmer und Technik auswählen, der geschätzte Preis rechnet sofort mit. Mit gezeichnetem Saalplan in warmen Cremetönen. Auch: Preisrechner, Konferenz- und Seminarkalkulator.">
+<style>
+:root{
+  --creme:#FAF7F2;--sand:#EDE4D6;--beige:#D8C8B0;--bronze:#7D6243;--braun:#2B241E;--text2:#5E5246;
+  --head:Newsreader,"Sitka Display","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --body:Figtree,"Segoe UI",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--creme);color:var(--braun);font:400 1rem/1.55 var(--body)}
+h1,h2,h3,p,dl,dd,ul,fieldset,legend{margin:0;padding:0}
+fieldset{border:0;min-width:0}
+button,input,textarea{font:inherit;color:inherit;border-radius:0}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--bronze);outline-offset:2px}
+[hidden]{display:none!important}
+.num,.num *{font-variant-numeric:lining-nums tabular-nums!important}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+.kopf{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding-top:20px;padding-bottom:20px}
+.kopf b{font:500 1.125rem/1.3 var(--head)}
+.kopf span{font-size:.875rem;color:var(--text2)}
+.intro{padding-top:40px;padding-bottom:56px}
+.intro h1{font:400 clamp(2.25rem,5.4vw,4rem)/1.08 var(--head);letter-spacing:-.015em;max-width:16ch;text-wrap:balance}
+.intro p{margin-top:20px;font-size:1.125rem;color:var(--text2);max-width:56ch}
+
+.raster{display:grid;grid-template-columns:minmax(0,1fr) 392px;gap:64px;align-items:start;padding-bottom:96px}
+.teil+.teil{margin-top:64px}
+.teil h2{font:400 1.875rem/1.2 var(--head);letter-spacing:-.005em}
+.teil .hin{margin-top:8px;color:var(--text2);max-width:62ch}
+
+/* Personen */
+.erw{margin-top:24px;display:grid;grid-template-columns:1fr auto;gap:12px 32px;align-items:center}
+.erw label{font-weight:600}
+.erw input[type=range]{grid-column:1/-1;width:100%;height:32px;margin:0;accent-color:var(--bronze);cursor:pointer}
+.stp{display:inline-flex;border:1px solid var(--beige);background:#fff}
+.stp button{width:44px;height:44px;border:0;background:none;font-size:1.25rem;line-height:1}
+.stp button:hover{background:var(--sand)}
+.stp input{width:60px;height:44px;border:0;border-inline:1px solid var(--beige);background:none;text-align:center;font-weight:600;appearance:textfield;-moz-appearance:textfield}
+.stp input::-webkit-inner-spin-button,.stp input::-webkit-outer-spin-button{appearance:none;margin:0}
+.stp :focus-visible{outline-offset:-3px}
+
+/* Saalplan */
+.saal{margin-top:32px;background:var(--sand);padding:24px}
+.saalkopf{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:16px 24px}
+.saalkopf h3{font:400 1.5rem/1.2 var(--head)}
+.saalkopf p{color:var(--text2);margin-top:4px}
+.wahl{display:inline-flex;border:1px solid var(--bronze)}
+.wahl label{position:relative;display:flex;cursor:pointer}
+.wahl input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.wahl span{display:flex;flex:1;align-items:center;min-height:44px;padding:0 16px}
+.wahl label+label span{border-left:1px solid var(--bronze)}
+.wahl input:checked+span{background:var(--braun);color:var(--creme)}
+.wahl input:focus-visible+span{outline:3px solid var(--bronze);outline-offset:3px}
+.plan{margin-top:20px}
+.plan svg{display:block;width:100%;height:auto}
+.schild{font:600 17px var(--body);fill:var(--text2);text-anchor:middle}
+.schild.zart{font-weight:400;font-size:15px;fill:#6B5740}
+.schild.dreh{transform-box:fill-box;transform-origin:center;transform:rotate(-90deg)}
+.schatten{fill:#6B4E30;opacity:.13}
+.sitz{fill:#E2D7C4;stroke:#9C8668;stroke-width:.7}
+.lehne{fill:#D6C8AF;stroke:#9C8668;stroke-width:.7}
+.lehne.u{fill:#B7A68A}
+.tuch{fill:#FFFEFB;stroke:#D9CDB9;stroke-width:.7}
+.tuch.s{fill:#EFE9DD}
+.falte{fill:none;stroke:#D3C7B2;stroke-width:.8}
+.teller{fill:#F7F2E8;stroke:#CBA65E;stroke-width:.7}
+.wand path{fill:none;stroke-linejoin:round;stroke-linecap:square}
+.platz{fill:var(--braun);stroke:#FBF8F3;stroke-width:.6;opacity:0;transition:opacity .3s,fill .3s}
+.gr,.deko{opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
+.gr.an,.deko.an,.platz.an{opacity:1;visibility:visible}
+.trennwand{transition:opacity .35s}
+.trennwand.weg{opacity:0}
+.legende{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:12px;font-size:.875rem;color:var(--text2)}
+.meldung{margin-top:20px;padding:16px;background:var(--creme);border-left:4px solid var(--bronze)}
+.linie{min-height:44px;padding:0 18px;background:none;border:1px solid var(--bronze)}
+.linie:hover{background:var(--beige)}
+.meldung .linie{margin-top:12px}
+
+/* Auswahlzeilen, aufgebaut wie eine Speisekarte */
+.karte{margin-top:20px;border-top:1px solid var(--beige)}
+.zeile{border-bottom:1px solid var(--beige)}
+.zeile>label{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:4px 16px;align-items:baseline;padding:16px 12px;cursor:pointer}
+.zeile>label:hover{background:#F4EDE2}
+.zeile.an,.zeile.an>label:hover{background:var(--sand)}
+.zeile input[type=radio],.zeile input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--bronze);align-self:center;cursor:pointer}
+.zeile.aus>label{opacity:.55;cursor:not-allowed}
+.zeile.aus>label:hover{background:none}
+.zeile .nm{font:400 1.25rem/1.3 var(--head)}
+.zeile .nm small{font:400 .875rem/1.3 var(--body);color:var(--text2);margin-left:8px}
+.zeile .pr{font-weight:600;white-space:nowrap}
+.zeile .pr small{font-weight:400;font-size:.875rem;color:var(--text2)}
+.zeile .bs{grid-column:2/-1;color:var(--text2);font-size:.9375rem}
+.auf{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease}
+.zeile.an .auf{grid-template-rows:1fr}
+.auf>div{overflow:hidden;visibility:hidden;transition:visibility .3s}
+.zeile.an .auf>div{visibility:visible}
+.auf dl{display:grid;grid-template-columns:104px 1fr;gap:6px 16px;padding:0 12px 20px 52px;font-size:.9375rem}
+.auf dt{color:var(--text2)}
+.zeile.zahl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:14px 12px 14px 52px}
+.zeile.zahl p{color:var(--text2);font-size:.9375rem}
+.zeile .vorort{grid-column:1/-1}
+.tag{margin-top:20px;background:#fff}
+.listen{margin-top:20px;display:grid;grid-template-columns:1fr 1fr;gap:32px}
+.listen h3{font-weight:600;font-size:1rem}
+.listen ul{list-style:none;margin-top:8px;color:var(--text2)}
+.listen li{padding:5px 0;border-bottom:1px solid var(--sand)}
+
+/* Rechnung */
+.summe{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;scrollbar-width:thin;scrollbar-color:#6B5A4A transparent;background:var(--braun);color:var(--creme);padding:32px 28px}
+.summe :focus-visible{outline-color:var(--beige)}
+.summe h2{font:400 1.375rem/1.2 var(--head)}
+.gesamt{font:400 2.875rem/1.1 var(--head);letter-spacing:-.01em;margin-top:12px}
+.jegast{color:var(--beige);margin-top:4px;min-height:1.55em}
+.posten{margin-top:24px;border-top:1px solid #5A4C3F}
+.posten div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:10px 0;border-bottom:1px solid #463A30}
+.posten dt{font-weight:600}
+.posten dd{text-align:right;white-space:nowrap}
+.posten .det span{white-space:nowrap}
+.posten .det{grid-column:1/-1;text-align:left;white-space:normal;font-size:.875rem;color:var(--beige)}
+.knopf{display:block;width:100%;min-height:52px;margin-top:24px;padding:8px 20px;background:var(--beige);color:var(--braun);border:0;font-weight:600}
+.knopf:hover{background:#E7DAC6}
+.knopf:disabled{opacity:.5;cursor:not-allowed}
+.klein{margin-top:14px;font-size:.875rem;color:var(--beige)}
+
+/* Anfrage */
+.anfrage{background:var(--sand);padding:64px 0 80px}
+.anfrage h2{font:400 2.25rem/1.15 var(--head)}
+.anfrage .hin{margin-top:10px;color:var(--text2);max-width:62ch}
+.form{margin-top:32px;display:grid;grid-template-columns:1fr 1fr;gap:20px 24px;max-width:760px}
+.form label{font-weight:600;display:block}
+.form label small{font-weight:400;color:var(--text2)}
+.form input,.form textarea{display:block;width:100%;min-height:48px;margin-top:6px;padding:10px 12px;border:1px solid #A8936F;background:#fff}
+.form .ganz{grid-column:1/-1}
+.form .knopf{margin-top:0;background:var(--braun);color:var(--creme);width:auto;padding:0 28px}
+.form .knopf:hover{background:#43382F}
+.dat{margin-top:6px;font-size:.875rem;color:var(--text2)}
+.post{margin-top:32px;max-width:760px;background:var(--creme);border-left:4px solid var(--bronze);padding:24px}
+.post h3{font:400 1.375rem/1.25 var(--head)}
+.post pre{margin:16px 0 0;font:400 .9375rem/1.6 var(--body);white-space:pre-wrap;overflow-wrap:anywhere}
+
+.leiste{display:none}
+@media(max-width:1020px){
+  .raster{grid-template-columns:minmax(0,1fr);gap:64px;padding-bottom:64px}
+  .summe{position:static;max-height:none;scroll-margin-top:16px}
+  .leiste{display:flex;position:fixed;inset:auto 0 0 0;z-index:5;justify-content:space-between;align-items:center;gap:16px;padding:10px 24px calc(10px + env(safe-area-inset-bottom));background:var(--braun);color:var(--creme);transition:transform .25s,visibility .25s}
+  .leiste.weg{transform:translateY(110%);visibility:hidden}
+  .leiste b{display:block;font:400 1.5rem/1.15 var(--head)}
+  .leiste span{font-size:.875rem;color:var(--beige)}
+  .leiste a{display:flex;align-items:center;min-height:44px;padding:0 18px;background:var(--beige);color:var(--braun);font-weight:600;text-decoration:none}
+  .leiste a:focus-visible{outline-color:var(--creme)}
+}
+@media(max-width:640px){
+  .wrap{padding-left:16px;padding-right:16px}
+  .leiste{padding-left:16px;padding-right:16px}
+  .intro{padding-top:20px;padding-bottom:40px}
+  .saal{margin-left:-16px;margin-right:-16px;padding:20px 16px}
+  .schild{font-size:26px}
+  .schild.zart{font-size:23px}
+  .plan{margin-left:-8px;margin-right:-8px}
+  .wahl{display:flex;width:100%}
+  .wahl label{flex:1}
+  .wahl span{justify-content:center;padding:0 8px;text-align:center}
+  .saalkopf .wahl{display:grid;grid-template-columns:1fr 1fr}
+  .saalkopf .wahl label:nth-child(3) span{border-left:0}
+  .saalkopf .wahl label:nth-child(n+3) span{border-top:1px solid var(--bronze)}
+  .zeile>label{padding-left:4px;padding-right:4px;column-gap:12px}
+  .zeile .nm small{display:block;margin:0}
+  .auf dl{padding-left:40px;padding-right:4px;grid-template-columns:1fr;gap:0}
+  .auf dd{margin-bottom:8px}
+  .zeile.zahl{padding-left:40px;padding-right:4px}
+  .listen,.form{grid-template-columns:minmax(0,1fr)}
+  .summe{margin:0 -16px;padding:32px 16px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<header class="wrap kopf"><b>Zum Deutschen Hause</b><span>Demo, noch nicht online</span></header>
+
+<div class="wrap intro">
+  <h1>Was kostet Ihre Tagung bei uns?</h1>
+  <p>Stellen Sie Ihre Tagung zusammen, der Preis rechnet sofort mit. Grundlage ist unsere Tagungsbroschüre 2027.</p>
+</div>
+
+<main class="wrap raster">
+<div>
+  <section class="teil" aria-labelledby="h-gast">
+    <h2 id="h-gast">Personen und Saal</h2>
+    <p class="hin">Unsere Pauschalen gelten ab 15 Personen. Wir schlagen den kleinsten passenden Saal vor.</p>
+    <div class="erw">
+      <label for="pers">Personen</label>
+      <div class="stp" data-stp="pers"></div>
+      <input type="range" id="persR" min="15" max="280" aria-label="Personen, Schieberegler">
+    </div>
+
+    <div class="saal">
+      <div class="saalkopf">
+        <div aria-live="polite"><h3 id="saalName"></h3><p id="saalText"></p></div>
+        <div class="wahl" role="radiogroup" aria-label="Bestuhlung">
+          <label><input type="radio" name="best" value="reihe" checked><span>Tischreihen</span></label>
+          <label><input type="radio" name="best" value="parl"><span>Parlamentarisch</span></label>
+          <label><input type="radio" name="best" value="u"><span>U-Form</span></label>
+          <label><input type="radio" name="best" value="rund"><span>Runde Tische</span></label>
+        </div>
+      </div>
+      <div id="planBox">
+        <div class="plan"><svg id="plan" viewBox="0 6 774 588" aria-hidden="true"></svg></div>
+        <div class="legende"><span>Beispielhafte Bestuhlung</span><span id="skizzeText" hidden></span></div>
+      </div>
+      <div class="meldung" id="meldung" hidden><p></p><button type="button" class="linie" id="zuReihen">Mit Tischreihen planen</button></div>
+    </div>
+  </section>
+
+  <section class="teil" aria-labelledby="h-tag">
+    <h2 id="h-tag">Dauer</h2>
+    <p class="hin">Pauschale und Raummiete gelten pro Tag. Soll jeder Tag anders aussehen, stimmen wir das im Angebot mit Ihnen ab.</p>
+    <div class="wahl tag" role="radiogroup" aria-labelledby="h-tag">
+      <label><input type="radio" name="tage" value="1" checked><span>1 Tag</span></label>
+      <label><input type="radio" name="tage" value="2"><span>2 Tage</span></label>
+      <label><input type="radio" name="tage" value="3"><span>3 Tage</span></label>
+    </div>
+  </section>
+
+  <section class="teil">
+    <fieldset><legend><h2>Tagungspauschale</h2></legend>
+    <p class="hin">Kaffee und alkoholfreie Kaltgetränke während Ihrer Tagung sind immer dabei. Preise pro Person und Tag.</p>
+    <div class="karte" id="pausch"></div></fieldset>
+  </section>
+
+  <section class="teil">
+    <fieldset><legend><h2>Kaffeepausen</h2></legend>
+    <p class="hin" id="pausenText" aria-live="polite"></p>
+    <div class="karte" id="pausen"></div></fieldset>
+  </section>
+
+  <section class="teil">
+    <h2>Übernachtung</h2>
+    <p class="hin">Preise pro Zimmer und Nacht, inklusive Frühstück. Wir haben 18 Zimmer, ab Sommer 2027 sind es 24.</p>
+    <div class="karte" id="zimmer"></div>
+  </section>
+
+  <section class="teil">
+    <fieldset><legend><h2>Technik</h2></legend>
+    <p class="hin">Unsere Technik ist im Preis enthalten. Kreuzen Sie an, was wir für Sie bereitstellen sollen.</p>
+    <div class="karte" id="technik"></div></fieldset>
+  </section>
+
+  <section class="teil">
+    <h2>Das ist schon dabei, das kommt hinzu</h2>
+    <div class="listen">
+      <div><h3>Im Preis enthalten</h3><ul id="drin"></ul></div>
+      <div><h3>Nicht enthalten</h3><ul id="extra"></ul></div>
+    </div>
+  </section>
+</div>
+
+<aside class="summe" id="summe" aria-labelledby="h-sum">
+  <h2 id="h-sum">Ihre Schätzung</h2>
+  <p class="gesamt num" id="gesamt"></p>
+  <p class="jegast num" id="jegast"></p>
+  <dl class="posten num" id="posten"></dl>
+  <p class="klein" id="abend" hidden>Zuzüglich Getränke am Abend nach Verbrauch.</p>
+  <button type="button" class="knopf" id="zurAnfrage">Mit dieser Auswahl anfragen</button>
+  <p class="klein">Unverbindliche Schätzung, Preise 2027 inklusive Mehrwertsteuer.</p>
+  <p class="vh" aria-live="polite" id="ansage"></p>
+</aside>
+</main>
+
+<section class="anfrage" id="anfrage" hidden aria-labelledby="h-anf">
+  <div class="wrap">
+    <h2 id="h-anf" tabindex="-1">Tagung anfragen</h2>
+    <p class="hin">Ihre Auswahl steht schon in der Anfrage. In dieser Demo wird nichts verschickt oder gespeichert.</p>
+    <form class="form" id="form">
+      <div><label>Name<input name="name" autocomplete="name" required></label></div>
+      <div><label>Firma <small>(freiwillig)</small><input name="firma" autocomplete="organization"></label></div>
+      <div><label>E-Mail<input name="mail" type="email" autocomplete="email" required></label></div>
+      <div><label>Telefon <small>(freiwillig)</small><input name="tel" type="tel" autocomplete="tel"></label></div>
+      <div><label>Erster Tagungstag <small>(freiwillig)</small><input name="datum" type="date" id="datum"></label><p class="dat" id="datInfo" aria-live="polite"></p></div>
+      <div class="ganz"><label>Nachricht <small>(freiwillig)</small><textarea name="text" rows="4"></textarea></label></div>
+      <div class="ganz"><button class="knopf">Anfrage ansehen</button></div>
+    </form>
+    <div class="post" id="post" hidden><h3 tabindex="-1">So käme die Anfrage bei Ihnen im Haus an</h3><pre id="mailtext" class="num"></pre></div>
+  </div>
+</section>
+
+<div class="leiste" id="leiste"><div class="num"><span>Schätzung</span><b id="gesamt2"></b></div><a href="#summe">Übersicht</a></div>
+
+<script>
+"use strict";
+/* ===== Preise 2027, alle Beträge in Cent =====
+   miete: "halb" = bis 5 Stunden, "ganz" = ganzer Tag. frei: Raummiete kann ab der Mindestzahl im Saal entfallen.
+   pausen: Zahl der Kaffeepausen nach Wahl pro Tag */
+const PREISE={
+  pauschalen:[
+    {id:"kompakt",name:"Kompakt",zusatz:"bis 4 Stunden",preis:2490,miete:"halb",frei:false,pausen:1,text:"Für Besprechungen und kurze Schulungen",inhalt:{Pause:"Eine Kaffeepause nach Wahl",Raummiete:"Wird unabhängig von der Personenzahl berechnet"}},
+    {id:"halbtag",name:"Halbtag",zusatz:"bis 5 Stunden",preis:4490,miete:"halb",frei:true,pausen:1,mittag:true,text:"Für einen konzentrierten Vormittag oder Nachmittag",inhalt:{Pause:"Eine Kaffeepause nach Wahl",Mittagessen:"Aus unserer kleinen Karte oder unserem Lunchbuffet, je nach Personenzahl, auch vegetarisch und vegan"}},
+    {id:"klassik",name:"Ganztag Klassik",zusatz:"bis 9 Stunden, unser Bestseller",preis:5490,miete:"ganz",frei:true,pausen:2,mittag:true,text:"Der bewährte Tagungstag",inhalt:{Vormittag:"Kaffeepause nach Wahl",Mittagessen:"Aus unserer kleinen Karte oder unserem Lunchbuffet, je nach Personenzahl, auch vegetarisch und vegan",Nachmittag:"Kaffeepause nach Wahl"}},
+    {id:"genuss",name:"Ganztag Genuss",zusatz:"bis 9 Stunden",preis:6690,miete:"ganz",frei:true,pausen:4,mittag:true,text:"Für Tagungen, bei denen das Essen mehr sein darf",inhalt:{Vormittag:"Große Pause, Sie wählen vorab zwei Kaffeepausen aus",Mittagessen:"Dreigangmenü oder Buffet mit Vor- und Nachspeise, je nach Personenzahl",Nachmittag:"Große Pause, Sie wählen vorab zwei Kaffeepausen aus"}},
+    {id:"abend",name:"Tag & Abend",zusatz:"mit Abendessen",preis:8990,miete:"ganz",frei:true,pausen:2,mittag:true,abend:true,text:"Erst tagen, dann gemeinsam genießen",inhalt:{Tagsüber:"Alle Leistungen der Pauschale Ganztag Klassik",Abendessen:"Gemeinsames Abendessen, zum Beispiel vom Smoker",Getränke:"Am Abend nach Verbrauch"}}
+  ],
+  zimmer:[
+    {id:"ez",name:"Einzelzimmer",preis:9200},
+    {id:"dz",name:"Doppelzimmer",preis:11200}
+  ],
+  mindestens:15
+};
+/* reihe und rund: Platzzahlen laut Tagungsbroschüre. parl und u nennt die Broschüre nicht ("auf Anfrage"):
+   Die Werte sagen nur, bis wohin die Zeichnung im jeweiligen Saal aufgeht, und werden Gästen nicht als Platzzahl gezeigt. */
+const SAELE=[
+  {id:"klein",name:"Kleiner Saal",rund:70,reihe:90,parl:48,u:38,halb:15000,ganz:25000,freiAb:40},
+  {id:"mittel",name:"Mittlerer Saal",rund:120,reihe:150,parl:128,u:50,halb:29000,ganz:49000,freiAb:80},
+  {id:"gross",name:"Großer Saal",rund:180,reihe:280,parl:168,u:56,halb:53000,ganz:89000,freiAb:130}
+];
+const BESTUHLUNG={reihe:"in Tischreihen",parl:"parlamentarisch bestuhlt",u:"in U-Form",rund:"an runden Tischen"};
+const PAUSEN=[
+  {id:"herzhaft",name:"Herzhafte Pause",text:"Belegte Brötchen mit Käse, Schinken und Salami"},
+  {id:"laugen",name:"Laugenzeit",text:"Laugengebäck und Salzstangen mit Frischkäse"},
+  {id:"obst",name:"Obstgarten",text:"Frisches Obst der Saison mit Joghurt"},
+  {id:"knackig",name:"Knackig & Frisch",text:"Knackige Gemüsesticks mit Kräuterdip"},
+  {id:"kuchen",name:"Muffin & Kuchen",text:"Verschiedene Muffins und Kuchen"}
+];
+const TECHNIK=["Beamer und Leinwand","Samsung Smart Board","Mikrofon und Soundsystem","Rednerpult","Flipcharts","Pinnwände und Stellwände","Moderationskoffer"];
+const MAXPERS=SAELE[SAELE.length-1].reihe;
+
+/* ===== Rechnung ===== */
+const aufAnfrage=b=>b==="parl"||b==="u";
+/* Bei U-Form und parlamentarischer Bestuhlung bleibt die Skizze auch für größere Gruppen stehen, dann im großen Saal */
+const saalFuer=(n,b)=>SAELE.find(x=>n<=x[b])||(aufAnfrage(b)&&n<=MAXPERS?SAELE[SAELE.length-1]:null);
+function rechne(s){
+  const n=s.pers, p=PREISE.pauschalen.find(x=>x.id===s.pauschale), z=[];
+  const anfrage=n<PREISE.mindestens||n>MAXPERS;         /* dann nur individuelles Angebot */
+  const saal=saalFuer(n,s.best)||saalFuer(n,"reihe");
+  const mal=s.tage>1?` × ${s.tage} Tage`:"";
+  if(!anfrage){
+    z.push({t:`Pauschale ${p.name}`,d:`${n} × ${eur(p.preis)}${mal}`,c:n*p.preis*s.tage});
+    const frei=p.frei&&n>=saal.freiAb, art=p.miete==="halb"?"bis 5 Stunden":"ganzer Tag";
+    z.push(frei?{t:`Raummiete ${saal.name}`,d:`entfällt ab ${saal.freiAb} Personen`,c:0}
+      :{t:`Raummiete ${saal.name}`,d:`${art}, ${eur(saal[p.miete])}${mal}${p.frei?`, entfällt ab ${saal.freiAb} Personen`:""}`,c:saal[p.miete]*s.tage});
+  }
+  for(const x of PREISE.zimmer)if(s[x.id])z.push({t:x.name,d:`${s[x.id]} × ${eur(x.preis)} × ${naechte(s.naechte)}`,c:s[x.id]*x.preis*s.naechte});
+  return{n,p,saal,anfrage,zeilen:z,summe:z.reduce((a,x)=>a+x.c,0)};
+}
+const eur=c=>new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR"}).format(c/100);
+const eurKurz=c=>c%100?eur(c):new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR",maximumFractionDigits:0}).format(c/100);
+const naechte=n=>n===1?"1 Nacht":`${n} Nächte`;
+const tageText=n=>n===1?"1 Tag":`${n} Tage`;
+const personen=n=>n===1?"1 Person":`${n} Personen`;
+const html=t=>t.replace(/&/g,"&amp;");
+
+/* ===== Zustand ===== */
+const s={pers:30,best:"reihe",tage:1,pauschale:"klassik",pausen:[],technik:[],ez:0,dz:0,naechte:1};
+const MIN={pers:1,ez:0,dz:0,naechte:1}, MAX={pers:600,ez:24,dz:24,naechte:14};
+const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
+/* Einzel- und Doppelzimmer zusammen höchstens so viele, wie das Haus hat */
+const grenze=k=>k==="ez"?MAX.ez-s.dz:k==="dz"?MAX.dz-s.ez:MAX[k];
+/* So viele Kaffeepausen sind pro Tag in der gewählten Pauschale enthalten, mehr lassen sich nicht wählen */
+const pausenZahl=()=>PREISE.pauschalen.find(p=>p.id===s.pauschale).pausen;
+
+/* ===== Eingaben aufbauen ===== */
+const DAZU={pers:"Personen",ez:"Einzelzimmer",dz:"Doppelzimmer",naechte:"Nächte"};
+$("#pausch").innerHTML=PREISE.pauschalen.map(p=>`<div class="zeile"><label><input type="radio" name="pauschale" value="${p.id}"><span class="nm">${html(p.name)}<small>${p.zusatz}</small></span><span class="pr num">${eur(p.preis)}</span><span class="bs">${p.text}</span></label><div class="auf"><div><dl>${Object.entries(p.inhalt).map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl></div></div></div>`).join("");
+$("#pausen").innerHTML=PAUSEN.map(p=>`<div class="zeile"><label><input type="checkbox" data-pause="${p.id}"><span class="nm">${html(p.name)}</span><span class="pr"><small>inklusive</small></span><span class="bs">${p.text}</span></label></div>`).join("");
+$("#technik").innerHTML=TECHNIK.map((t,i)=>`<div class="zeile"><label><input type="checkbox" data-technik="${i}"><span class="nm">${t}</span><span class="pr"><small>inklusive</small></span></label></div>`).join("");
+$("#zimmer").innerHTML=PREISE.zimmer.map(z=>`<div class="zeile zahl"><div><label class="nm" for="${z.id}">${z.name}</label><p class="num">${eurKurz(z.preis)} pro Nacht</p></div><div class="stp" data-stp="${z.id}"></div></div>`).join("")
+ +`<div class="zeile zahl"><div><label class="nm" for="naechte">Nächte</label><p>Gilt für alle Zimmer</p></div><div class="stp" data-stp="naechte"></div></div>`;
+$$("[data-stp]").forEach(b=>{const k=b.dataset.stp, min=MIN[k];
+  b.innerHTML=`<button type="button" aria-label="${DAZU[k]}: eins weniger">−</button><input id="${k}" class="num" type="number" inputmode="numeric" min="${min}" max="${MAX[k]}"><button type="button" aria-label="${DAZU[k]}: eins mehr">+</button>`;
+  const [minus,feld,plus]=b.children;
+  const setze=v=>{s[k]=Math.min(grenze(k),Math.max(min,v));feld.value=s[k];zeige()};
+  minus.onclick=()=>setze(s[k]-1); plus.onclick=()=>setze(s[k]+1);
+  feld.oninput=()=>{const v=parseInt(feld.value,10);if(v>=min){s[k]=Math.min(grenze(k),v);zeige()}};
+  feld.onblur=()=>{const v=parseInt(feld.value,10);setze(Number.isFinite(v)?v:min)};
+  feld.value=s[k];
+});
+$("#persR").oninput=e=>{s.pers=+e.target.value;$("#pers").value=s.pers;zeige()};
+document.addEventListener("change",e=>{const t=e.target, um=(l,v)=>t.checked?[...l,v]:l.filter(x=>x!==v);
+  if(t.name==="best")s.best=t.value; else if(t.name==="tage")s.tage=+t.value;
+  else if(t.name==="pauschale")s.pauschale=t.value;
+  else if(t.dataset.pause)s.pausen=um(pausenZahl()===1?[]:s.pausen,t.dataset.pause);   /* bei einer Pause ersetzt die neue Wahl die alte */
+  else if(t.dataset.technik)s.technik=um(s.technik,+t.dataset.technik); else return;
+  zeige();
+});
+$("#zuReihen").onclick=()=>{s.best="reihe";const r=$('[name=best][value=reihe]');r.checked=true;zeige();r.focus()};
+
+/* ===== Saalplan nach dem Grundriss aus festsaal-3d.html, schräg von oben gesehen =====
+   Koordinaten wie im 3D-Modell (26 Einheiten = 1 Meter). Die Tische werden je nach Personenzahl neu gestellt, immer mittig im Saal. */
+const NS="http://www.w3.org/2000/svg", svg=$("#plan"), KIPP=.8;
+const PX=x=>x-150, PY=(y,h=0)=>(y-985)*KIPP+52-h;
+const f1=v=>+v.toFixed(1);
+const el=(n,a,p=svg)=>{const x=document.createElementNS(NS,n);for(const k in a)x.setAttribute(k,a[k]);p.appendChild(x);return x};
+const gruppe=(k,p=svg)=>el("g",{class:k},p);
+const linie=(p,h=0)=>p.map((q,i)=>`${i?"L":"M"}${f1(PX(q[0]))} ${f1(PY(q[1],h))}`).join("");
+const flaeche=(p,h=0)=>linie(p,h)+"Z";
+const zufall=(z=>()=>(z=z*16807%2147483647)/2147483647)(41);
+
+const MITTEL=[[165,1000],[255,1000],[255,985],[808,985],[808,1423],[515,1423],[365,1508],[330,1530],[297,1472],[265,1490],[238,1400],[238,1160],[200,1130],[165,1130]];
+const KLEIN=[[515,1423],[808,1423],[808,1630],[437,1630],[404,1577],[355,1567],[330,1530],[365,1508]];
+
+/* Muster: Eichendielen und Naturstein */
+const defs=el("defs",{});
+(()=>{const p=el("pattern",{id:"eiche",width:40,height:150,patternUnits:"userSpaceOnUse"},defs);
+  for(let i=0;i<8;i++){const v=zufall()*70;for(let y=-v;y<150;){const l=52+zufall()*48;
+    el("rect",{x:i*5,y:f1(y),width:5,height:f1(l),fill:["#E3CBA4","#DDC297","#E8D3B0","#D8BB8D","#E1C79E"][Math.floor(zufall()*5)],stroke:"#B9966A","stroke-width":.35},p);y+=l}}
+  const s=el("pattern",{id:"stein",width:36,height:30,patternUnits:"userSpaceOnUse"},defs);
+  [[0,0,20,14],[20,0,16,20],[0,14,12,16],[12,14,8,16],[20,20,16,10]].forEach((r,i)=>el("rect",{x:r[0],y:r[1],width:r[2],height:r[3],fill:["#D9D0C1","#D2C8B8","#DED6C8","#CFC5B4","#D6CDBE"][i],stroke:"#EAE4D8","stroke-width":.8},s));
+  const g=el("linearGradient",{id:"licht",x1:0,y1:0,x2:0,y2:1},defs);
+  el("stop",{offset:0,"stop-color":"#fff","stop-opacity":.55},g);el("stop",{offset:1,"stop-color":"#fff","stop-opacity":0},g);
+  const w=el("filter",{id:"weich",x:"-10%",y:"-10%",width:"120%",height:"125%"},defs);el("feGaussianBlur",{stdDeviation:7},w);
+})();
+
+/* Böden */
+const HAUS=[[165,1000],[255,1000],[255,985],[808,985],[808,1080],[912,1080],[912,1630],[437,1630],[404,1577],[240,1655],[180,1540],[265,1490],[200,1368],[165,1302]];
+el("path",{d:flaeche(HAUS,-9),fill:"#8A745A",opacity:.35,filter:"url(#weich)"});
+el("path",{d:flaeche(HAUS),fill:"#E2D8C8"});
+el("path",{d:flaeche([[180,1540],[265,1490],[297,1472],[330,1530],[355,1567],[404,1577],[335,1615],[240,1655]]),fill:"url(#stein)"});
+const nurM=[],nurK=[];                       /* alles, was nur mit dem jeweiligen Saal sichtbar ist */
+const raum=(p,x0,y0,x1,y1,liste)=>{const g=gruppe("deko");liste.push(g);
+  el("path",{d:flaeche(p),fill:"url(#eiche)"},g);el("path",{d:flaeche([[x0,y0],[x1,y0],[x1,y1],[x0,y1]]),fill:"url(#stein)"},g);return g};
+const gM=raum(MITTEL,808,1080,912,1423,nurM), gK=raum(KLEIN,808,1423,912,1630,nurK);
+const FN=[340,418,497,576,655,735], FS=[526,605,684,762];
+FN.forEach(c=>el("path",{d:flaeche([[c-27,987],[c+27,987],[c+52,1150],[c-2,1150]]),fill:"url(#licht)"},gM));
+const schild=(x,y,t,g,k="")=>{const e=el("text",{x:f1(PX(x)),y:f1(PY(y)),class:"schild "+k},g);e.textContent=t;return e};
+schild(286,1580,"Eingang",svg,"zart");
+const ausM=gruppe("deko"),ausK=gruppe("deko");schild(570,1210,"Mittlerer Saal",ausM);schild(620,1545,"Kleiner Saal",ausK);
+
+/* Fensterfront mit Gardinen (Nordwand) */
+const WH=36;
+const nord=(p,k=svg)=>{for(let i=0;i<p.length-1;i++)el("path",{d:`${linie([p[i],p[i+1]])}${linie([p[i+1],p[i]],WH).replace("M","L")}Z`,fill:"#EFE7DA",stroke:"#C9BBA2","stroke-width":.7},k)};
+nord([[165,1000],[255,1000]]);nord([[255,985],[808,985]]);nord([[808,1080],[912,1080]]);
+FN.forEach(c=>{const x=PX(c-29),y=PY(985,WH-4);
+  el("rect",{x,y,width:58,height:WH-7,fill:"#D3DEDC",stroke:"#4A4F4A","stroke-width":1.3});
+  el("path",{d:`M${x+19.3} ${y}v${WH-7}M${x+38.6} ${y}v${WH-7}`,stroke:"#4A4F4A","stroke-width":.9});
+  el("path",{d:`M${x+5} ${y+WH-10}l13 -24h7l-13 24z`,fill:"#fff",opacity:.45})});
+[[300,319],[361,397],[439,476],[518,555],[597,634],[676,714],[756,776]].forEach(([a,b])=>{
+  el("rect",{x:PX(a),y:PY(985,WH-2),width:b-a,height:WH-1,fill:"#A3AB9B"});
+  let d="";for(let x=a+2.5;x<b;x+=4.6)d+=`M${PX(x)} ${PY(985,WH-2)}v${WH-1}`;
+  el("path",{d,stroke:"#7F8A78","stroke-width":1.3,opacity:.7});
+  el("path",{d:`M${PX(a)-2} ${PY(985,WH-2)}h${b-a+4}`,stroke:"#A67C4C","stroke-width":2})});
+el("path",{d:linie([[165,1000],[255,1000],[255,985],[808,985]],WH)+linie([[808,1080],[912,1080]],WH),fill:"none",stroke:"#FBF8F3","stroke-width":5});
+
+/* Theke: grüne Fliesen, Eichenplatte, Rückwand */
+(()=>{const g=gruppe("theke"),b=[[245,1165],[275,1180],[300,1207],[314,1247],[317,1300],[314,1353],[300,1393],[275,1420]];
+  const bogen=h=>{const p=b.map(q=>[PX(q[0]),PY(q[1],h)]);let d=`M${p[0]}`;
+    for(let i=0;i<p.length-1;i++){const a=p[i-1]||p[i],c=p[i],e=p[i+1],n=p[i+2]||e;d+=`C${f1(c[0]+(e[0]-a[0])/6)} ${f1(c[1]+(e[1]-a[1])/6)} ${f1(e[0]-(n[0]-c[0])/6)} ${f1(e[1]-(n[1]-c[1])/6)} ${f1(e[0])} ${f1(e[1])}`}return d};
+  const st=(h,c,w,o=1)=>el("path",{d:bogen(h),fill:"none",stroke:c,"stroke-width":w,opacity:o},g);
+  const s=st(-3,"#6B4E30",24,.22);s.setAttribute("transform","translate(5 0)");
+  st(0,"#C7A566",17);for(let h=3;h<=13;h+=2)st(h,h<5?"#A67C4C":"#40564F",17);
+  st(15,"#A67C4C",21);st(16.5,"#CDA673",19);st(16.5,"#E0C196",1.2,.8);
+  const kasten=(x0,y0,x1,y1,h,top,front)=>{el("path",{d:flaeche([[x0,y0],[x1,y0],[x1,y1],[x0,y1]],h),fill:top},g);el("rect",{x:PX(x0),y:f1(PY(y1,h)),width:x1-x0,height:h,fill:front},g)};
+  kasten(214,1228,236,1366,14,"#33493F","#24382E");
+  for(let y=1236;y<1360;y+=9)el("circle",{cx:PX(225),cy:f1(PY(y,17)),r:2,fill:["#CBA65E","#E9DFD2","#8C5A3C","#B4C0C0"][Math.floor(y/9)%4]},g);
+  [[252,1168],[284,1411]].forEach(([x,y])=>{for(const [a,c,r] of[[0,24,4.5],[-4,21,3.6],[4,21,3.6]])el("circle",{cx:PX(x)+a,cy:f1(PY(y,c)),r,fill:a?"#F6E9CF":"#F0CFA0"},g);el("circle",{cx:PX(x)+1,cy:f1(PY(y,17.5)),r:2.6,fill:"#66774F"},g)});
+})();
+
+/* Kamin, Buffetzeilen */
+const quader=(x0,y0,x1,y1,h,oben,vorn,g)=>{el("path",{d:flaeche([[x0,y0],[x1,y0],[x1,y1],[x0,y1]],h),fill:oben},g);el("rect",{x:f1(PX(x0)),y:f1(PY(y1,h)),width:f1(x1-x0),height:h,fill:vorn},g)};
+const buffet=(y0,y1,g,w)=>{quader(888,y0,907,y1,13,"#2F2B28","#C49A6C",g);w.forEach(y=>{el("rect",{x:PX(890.5),y:f1(PY(y-13,15)),width:14,height:20,rx:3,fill:"#C9D0CF",stroke:"#8D9696","stroke-width":.7},g);el("path",{d:`M${PX(890.5)} ${f1(PY(y,15))}h14`,stroke:"#8D9696","stroke-width":.9},g)})};
+buffet(1090,1390,gM,[1128,1165,1202,1271,1308,1345]);buffet(1455,1550,gK,[1484,1521]);
+[[1259,1318,gM],[1467,1543,gK]].forEach(([a,b,g])=>quader(812,a,827,b,10,"#CDA673","#A67C4C",g));
+schild(849,1240,"Buffet",gM,"zart");schild(849,1600,"Buffet",gK,"zart");schild(275,1300,"Theke",svg,"zart dreh");
+
+/* Möbel */
+function mensch(x,y,g,sinkt){const p=gruppe("platz",g);
+  el("path",{d:`M${f1(x-4.6)} ${f1(y-3)}v-4.6a4.6 4.6 0 0 1 9.2 0v4.6q-4.6 2.6 -9.2 0z`},p);el("circle",{cx:f1(x),cy:f1(y-15),r:3.7},p);return p}
+/* w: Blickrichtung weg vom Tisch (0 = rechts, 90 = zum Betrachter) */
+function stuhl(x,y,w,g){const X=PX(x),Y=PY(y),vorn=Math.sin(w*Math.PI/180)>.2;
+  const t=h=>`translate(${f1(X)} ${f1(Y-h)}) scale(1 ${KIPP}) rotate(${w})`;
+  el("ellipse",{cx:f1(X+2),cy:f1(Y+1),rx:7.5,ry:5,class:"schatten"},g);
+  el("rect",{x:-6,y:-6,width:12,height:12,rx:3,transform:t(5),class:"sitz"},g);
+  const lehne=()=>{el("rect",{x:3.6,y:-6,width:3.6,height:12,rx:1.8,transform:t(8),class:"lehne u"},g);el("rect",{x:3.6,y:-6,width:3.6,height:12,rx:1.8,transform:t(11.5),class:"lehne"},g)};
+  if(!vorn)lehne();const m=mensch(X,Y-3,g);if(vorn)lehne();return m}
+const blumen=(X,Y,g,k=1)=>{el("ellipse",{cx:X,cy:Y+1,rx:6*k,ry:3.6*k,fill:"#7F8F68"},g);[[0,-3.4],[-3.4,-1],[3.4,-1.2],[0,.6]].forEach(q=>el("circle",{cx:f1(X+q[0]*k),cy:f1(Y+q[1]*k),r:2.7*k,fill:"#FFFDF6",stroke:"#E3CFA6","stroke-width":.5},g))};
+const teller=(X,Y,g)=>el("ellipse",{cx:f1(X),cy:f1(Y),rx:3.5,ry:2.8,class:"teller"},g);
+function rund([x,y],ziel){const g=gruppe("gr an",ziel),X=PX(x),Y=PY(y),R=25.3,h=10,pl=[];
+  el("ellipse",{cx:X+6,cy:f1(Y+5),rx:34,ry:26,class:"schatten"},g);
+  const sitze=[...Array(10).keys()].map(k=>({k,w:k*36})).sort((a,b)=>Math.sin(a.w*Math.PI/180)-Math.sin(b.w*Math.PI/180));
+  const setz=v=>sitze.forEach(q=>{const a=q.w*Math.PI/180;if((Math.sin(a)>.01)===v)pl[q.k]=stuhl(x+Math.cos(a)*32.5,y+Math.sin(a)*32.5,q.w,g)});
+  setz(false);
+  el("path",{d:`M${X-R} ${f1(Y-h)}L${X-R-1} ${f1(Y)}A${R+1} ${f1((R+1)*KIPP)} 0 0 0 ${X+R+1} ${f1(Y)}L${X+R} ${f1(Y-h)}Z`,class:"tuch s"},g);
+  let d="";for(const w of[20,42,62,80,100,118,138,160]){const a=w*Math.PI/180;d+=`M${f1(X+Math.cos(a)*R)} ${f1(Y-h+Math.sin(a)*R*KIPP)}v${h-1}`}el("path",{d,class:"falte"},g);
+  el("ellipse",{cx:X,cy:f1(Y-h),rx:R,ry:f1(R*KIPP),class:"tuch"},g);
+  for(const q of sitze){const a=q.w*Math.PI/180;teller(X+Math.cos(a)*18.6,Y-h+Math.sin(a)*18.6*KIPP,g)}
+  blumen(X,f1(Y-h),g);setz(true);
+  return{g,pl:[0,5,2,7,4,9,1,6,3,8].map(i=>pl[i])}}
+/* Gedeckte Tischfläche mit Schreibblöcken */
+function tisch(x0,y0,x1,y1,g){const h=10;
+  el("path",{d:flaeche([[x0,y0],[x1,y0],[x1,y1],[x0,y1]],h),class:"tuch"},g);
+  el("rect",{x:f1(PX(x0)),y:f1(PY(y1,h)),width:f1(x1-x0),height:h-1,class:"tuch s"},g)}
+const block=(x,y,g,h=8)=>el("rect",{x:f1(PX(x)-3),y:f1(PY(y,10)-h/2),width:6,height:h,class:"teller"},g);
+const schatten=(x0,y0,x1,y1,g)=>el("path",{d:flaeche([[x0+2,y0+6],[x1+16,y0+6],[x1+16,y1+14],[x0+2,y1+14]]),class:"schatten"},g);
+const SITZ=18.2, TIEF=9.4;                     /* Breite je Platz, halbe Tischtiefe */
+/* Tischreihe längs zum Buffetraum (rechts), Plätze auf beiden Seiten, niemand sitzt mit dem Rücken zum Buffetraum; je = Plätze pro Seite */
+function tafel(cx,y,je,ziel){const g=gruppe("gr an",ziel),l=cx-je*SITZ/2,r=cx+je*SITZ/2,pl=[];
+  const seite=(v,w)=>{for(let i=0;i<je;i++){const x=l+(i+.5)*SITZ;pl.push({p:stuhl(x,y+v*16.5,w,g),rang:Math.abs(x-cx)})}};
+  schatten(l,y-TIEF,r,y+TIEF,g);seite(-1,-90);
+  tisch(l,y-TIEF,r,y+TIEF,g);
+  for(let i=0;i<je;i++)for(const v of[-4.8,4.8])block(l+(i+.5)*SITZ,y+v,g,5.6);
+  seite(1,90);return pl}
+/* Tisch mit Plätzen nur auf einer Seite, Blick nach vorn (rechts) */
+function bank(x,cy,je,ziel){const g=gruppe("gr an",ziel),o=cy-je*SITZ/2,u=cy+je*SITZ/2,pl=[];
+  schatten(x-TIEF,o,x+TIEF,u,g);
+  for(let i=0;i<je;i++)pl.push({p:stuhl(x-16.5,o+(i+.5)*SITZ,180,g),y:o+(i+.5)*SITZ});
+  tisch(x-TIEF,o,x+TIEF,u,g);
+  for(let i=0;i<je;i++)block(x,o+(i+.5)*SITZ,g);
+  return pl}
+/* U-Form, nach vorn (rechts) offen, Plätze außen: b an der Stirnseite, a an jedem Schenkel */
+function uform(cx,cy,a,b,ziel){const g=gruppe("gr an",ziel),x0=cx-a*SITZ/2,x1=cx+a*SITZ/2,y0=cy-b*SITZ/2,y1=cy+b*SITZ/2,d=TIEF*2,pl=[];
+  const X=i=>x0+(i+.5)*SITZ, Y=i=>y0+(i+.5)*SITZ;
+  schatten(x0,y0,x1,y0+d,g);schatten(x0,y0,x0+d,y1,g);schatten(x0,y1-d,x1,y1,g);
+  for(let i=0;i<a;i++)pl.push(stuhl(X(i),y0-7.1,-90,g));
+  tisch(x0,y0,x1,y0+d,g);
+  for(let i=0;i<b;i++)pl.push(stuhl(x0-7.1,Y(i),180,g));
+  tisch(x0,y0,x0+d,y1,g);tisch(x0,y1-d,x1,y1,g);
+  for(let i=1;i<a;i++){block(X(i),y0+TIEF,g);block(X(i),y1-TIEF,g)}
+  for(let i=0;i<b;i++)block(x0+TIEF,Y(i),g);
+  for(let i=0;i<a;i++)pl.push(stuhl(X(i),y1+7.1,90,g));
+  return pl.map(p=>({p,rang:0}))}
+function pult(x,y,ziel){const g=gruppe("gr an",ziel);
+  el("ellipse",{cx:f1(PX(x)+4),cy:f1(PY(y)+2),rx:13,ry:8,class:"schatten"},g);
+  quader(x-7,y-11,x+7,y+11,19,"#CDA673","#A67C4C",g);block(x,y-11.5,g)}
+function stehtisch(x,y,g){const X=PX(x),Y=f1(PY(y));el("ellipse",{cx:X+5,cy:Y+2,rx:11,ry:7,class:"schatten"},g);
+  el("path",{d:`M${X-10} ${Y-17}Q${X-3} ${Y-9} ${X-8.5} ${Y}Q${X} ${Y+5} ${X+8.5} ${Y}Q${X+3} ${Y-9} ${X+10} ${Y-17}Z`,class:"tuch s"},g);
+  el("path",{d:`M${X-4.6} ${Y-8.5}h9.2`,stroke:"#8E9B78","stroke-width":2.4},g);
+  el("ellipse",{cx:X,cy:Y-17,rx:10,ry:7.6,class:"tuch"},g)}
+
+/* Mittlerer Saal, dann Trennwand, dann kleiner Saal: so verdeckt Vorderes das Hintere */
+const mM=gruppe(""),stehM=gruppe("deko"),stehMitte=gruppe("deko");nurM.push(stehM);
+[[213,1045],[213,1090],[380,1258],[428,1281],[380,1303],[428,1326],[380,1348]].forEach(p=>stehtisch(...p,p[0]<300?stehM:stehMitte));
+const kamin=gruppe("deko");nurM.push(kamin);
+quader(795,1276,806,1344,17,"#8B837B","#6F6761",kamin);
+el("path",{d:`M${PX(795)} ${f1(PY(1286,17))}V${f1(PY(1334,17))}`,stroke:"#F0913C","stroke-width":2.6},kamin);
+const trennwand=gruppe("trennwand");
+(()=>{const teile=[];for(let i=5;i>=0;i--)teile.push([[515-25*(i+1),1423+85/6*(i+1)],[515-25*i,1423+85/6*i]]);
+  for(let i=0;i<12;i++)teile.push([[515+293/12*i,1423],[515+293/12*(i+1),1423]]);
+  teile.forEach((t,i)=>{const d=`${linie(t)}${linie([t[1],t[0]],25).replace("M","L")}Z`;
+    el("path",{d,fill:i%2?"#F5F1EA":"#A5835F",stroke:"#6E5236","stroke-width":.7},trennwand);
+    if(!(i%2)){const [a,b]=t;let m="";for(let k=1;k<4;k++){const x=a[0]+(b[0]-a[0])*k/4,y=a[1]+(b[1]-a[1])*k/4;m+=`M${f1(PX(x))} ${f1(PY(y))}v-25`}el("path",{d:m,stroke:"#7F6142","stroke-width":.7,opacity:.7},trennwand)}})})();
+const mK=gruppe("");
+/* Freie Fläche je Saal: cx, cy = Mitte zwischen den Wänden (links zählen Theke und Eingangswand). Jede Bestuhlung wird um diesen Punkt herum gestellt. */
+const FLAECHE={
+  klein:{cx:622,cy:1527,ziel:mK,reihe:{bl:[1],je:[8,10,12,15],sp:3},parl:{bl:[1],je:[6,8],sp:6},u:{a:16,b:6},rund:4},
+  mittel:{cx:567,cy:1204,ziel:mM,reihe:{bl:[1],je:[8,10,12,14],sp:7},parl:{bl:[2],je:[6,8],sp:8},u:{a:18,b:14},rund:4},
+  gross:{cx:585,cy:1307,ziel:mK,reihe:{bl:[2],je:[7,8],sp:9},parl:{bl:[2,3],je:[6,8],sp:7},u:{a:18,b:20},rund:4}
+};
+const GANG=44;                                /* Gang zwischen zwei Blöcken */
+/* Aufteilung mit wenig leeren Plätzen: bl Blöcke mit Gang dazwischen, sp Tische je Block, je Plätze pro Tischseite */
+function teile(n,o,seiten,abstand){let best=null;
+  for(const bl of o.bl)for(const je of o.je){const sp=Math.ceil(n/(bl*je*seiten));if(sp>o.sp)continue;
+    const w=(sp-1)*abstand+50,h=bl*je*SITZ+(bl-1)*GANG,note=bl*je*sp*seiten-n+Math.abs(w-h)*.04;
+    if(!best||note<best.note)best={bl,je,sp,note}}
+  return best}
+const mittig=(k,anzahl,abstand)=>(k-(anzahl-1)/2)*abstand;
+/* Runde Tische auf Reihen verteilen, übrige Tische zuerst in die mittleren Reihen */
+function reihen(z,proReihe){const r=Math.ceil(z/proReihe),l=Array(r).fill(Math.floor(z/r));
+  [...l.keys()].sort((a,b)=>Math.abs(a-(r-1)/2)-Math.abs(b-(r-1)/2)||b-a).slice(0,z%r).forEach(i=>l[i]++);return l}
+const BAU={
+  reihe(n,F){const o=teile(n,F.reihe,2,54.6),pl=[];
+    for(let i=0;i<o.sp;i++)for(let b=0;b<o.bl;b++)pl.push(...tafel(F.cx+mittig(b,o.bl,o.je*SITZ+GANG),F.cy+mittig(i,o.sp,54.6),o.je,F.ziel));
+    return pl.sort((a,b)=>a.rang-b.rang)},
+  parl(n,F){const o=teile(n,F.parl,1,45),pl=[];
+    for(let b=0;b<o.bl;b++)for(let i=0;i<o.sp;i++)pl.push(...bank(F.cx+8+mittig(i,o.sp,45),F.cy+mittig(b,o.bl,o.je*SITZ+GANG),o.je,F.ziel).map(q=>({p:q.p,rang:(o.sp-i)*1000+Math.abs(q.y-F.cy)})));
+    pult(782,F.cy,F.ziel);return pl.sort((a,b)=>a.rang-b.rang)},
+  u(n,F){let b=Math.max(4,Math.min(F.u.b,Math.round(n/3)));if((n-b)%2)b+=b<F.u.b?1:-1;
+    let a=(n-b)/2;while(a>F.u.a&&b+2<=F.u.b){b+=2;a--}
+    if(a<1){a=1;b=Math.max(1,n-2)}
+    const pl=uform(F.cx,F.cy,a,b,F.ziel);pult(782,F.cy,F.ziel);return pl},
+  rund(n,F){const z=Math.ceil(n/10),l=reihen(z,F.rund),pl=[];
+    l.forEach((m,r)=>{for(let i=0;i<m;i++)rund([F.cx+mittig(i,m,91),F.cy+mittig(r,l.length,94)],F.ziel).pl.forEach((p,j)=>pl.push({p,rang:j}))});
+    return pl.sort((a,b)=>a.rang-b.rang)}
+};
+
+/* Niedrig gezeichnete Wände vorn und seitlich */
+(()=>{const w=[[[165,1000],[165,1130],[200,1130],[222,1144]],[[165,1130],[165,1302],[200,1368],[265,1490]],[[238,1440],[265,1490],[180,1540],[190,1560]],[[222,1620],[240,1655],[404,1577],[437,1630],[497,1630]],[[330,1530],[355,1567],[404,1577]],[[355,1567],[412,1540],[392,1505]],
+  [[555,1630],[576,1630]],[[634,1630],[655,1630]],[[713,1630],[733,1630]],[[791,1630],[912,1630],[912,1080]],[[808,985],[808,1170]],[[808,1230],[808,1390]],[[808,1450],[808,1556]],[[808,1614],[808,1630]],[[808,1423],[912,1423]]];
+  const g=gruppe("wand"),d=h=>w.map(p=>linie(p,h)).join("");
+  el("path",{d:FS.map(c=>linie([[c-29,1630],[c+29,1630]],3)).join("")+linie([[190,1560],[222,1620]],3),stroke:"#9FB0AE","stroke-width":4,fill:"none"},g);
+  for(let h=0;h<7;h+=2)el("path",{d:d(h),stroke:"#CDBFA8","stroke-width":6.5},g);
+  el("path",{d:d(8),stroke:"#FBF8F3","stroke-width":5.5},g);
+  el("path",{d:`M${PX(165)} ${PY(1000,8)}V${PY(1000,WH)}M${PX(808)} ${PY(985,8)}V${PY(985,WH)}M${PX(912)} ${PY(1080,8)}V${PY(1080,WH)}`,stroke:"#FBF8F3","stroke-width":5.5},g);
+})();
+
+let stand="";
+function plan(n,saal){
+  const neu=`${saal} ${s.best} ${n}`;if(neu===stand)return;stand=neu;
+  mM.replaceChildren();mK.replaceChildren();
+  BAU[s.best](n,FLAECHE[saal]).slice(0,n).forEach(q=>q.p.classList.add("an"));
+  const m=saal!=="klein", k=saal!=="mittel";
+  nurM.forEach(g=>g.classList.toggle("an",m));nurK.forEach(g=>g.classList.toggle("an",k));
+  /* Stehtische vor der Theke nur, wenn die Bestuhlung sie nicht berührt */
+  const box=m?FLAECHE[saal].ziel.getBBox():null;
+  stehMitte.classList.toggle("an",m&&box.x>PX(442));
+  ausM.classList.toggle("an",!m);ausK.classList.toggle("an",!k);
+  trennwand.classList.toggle("weg",m&&k);
+}
+
+/* ===== Anzeige ===== */
+let gezeigt=null,raf=0,fertigT=0,ansageT=0;
+function zaehle(ziel){
+  const setz=v=>{const t=v===null?"Auf Anfrage":eur(v);$("#gesamt").textContent=t;$("#gesamt2").textContent=t};
+  cancelAnimationFrame(raf);clearTimeout(fertigT);
+  if(ziel===null||gezeigt===null||document.hidden||matchMedia("(prefers-reduced-motion:reduce)").matches){gezeigt=ziel;setz(ziel);return}
+  const von=gezeigt,t0=performance.now();
+  const f=t=>{const x=Math.min(1,Math.max(0,(t-t0)/280));gezeigt=Math.round(von+(ziel-von)*(1-(1-x)**3));setz(gezeigt);if(x<1)raf=requestAnimationFrame(f)};
+  raf=requestAnimationFrame(f);
+  fertigT=setTimeout(()=>{cancelAnimationFrame(raf);gezeigt=ziel;setz(ziel)},320); /* Endwert steht auch, wenn der Browser die Animation drosselt */
+}
+function zeige(){
+  const frei=pausenZahl();s.pausen=s.pausen.slice(0,frei);
+  $$("[data-pause]").forEach(i=>{i.checked=s.pausen.includes(i.dataset.pause);i.disabled=frei>1&&!i.checked&&s.pausen.length>=frei});
+  const r=rechne(s), n=r.n, p=r.p, saal=saalFuer(n,s.best), klein=n<PREISE.mindestens, viel=n>MAXPERS;
+  $("#persR").value=Math.min(MAXPERS,n);
+  $$(".zeile").forEach(z=>{const i=z.querySelector("input[type=radio],input[type=checkbox]");if(i){z.classList.toggle("an",i.checked);z.classList.toggle("aus",i.disabled)}});
+  $("#pausenText").textContent=`In der Pauschale ${p.name} ${p.pausen===1?"ist eine Kaffeepause":`sind ${p.pausen===2?"zwei":"vier"} Kaffeepausen`} pro Tag enthalten. ${s.pausen.length} von ${frei} gewählt.${s.tage>1?" Ihre Auswahl gilt für jeden Tag, Abweichungen stimmen wir mit Ihnen ab.":""} Schokolade, Kekse und Gummibärchen gibt es zu jeder Pause dazu.`;
+  $("#saalName").textContent=saal?saal.name:personen(n);
+  $("#saalText").textContent=saal?(aufAnfrage(s.best)?`${personen(n)} ${BESTUHLUNG[s.best]}, mögliche Personenzahl auf Anfrage`:`${personen(n)}, Platz für bis zu ${saal[s.best]} ${BESTUHLUNG[s.best]}`):viel?`Mehr als ${MAXPERS} Personen`:"Runde Tische reichen nicht aus";
+  const mehr=saal&&n>saal[s.best];$("#skizzeText").hidden=!mehr;
+  if(mehr)$("#skizzeText").textContent=`Die Skizze zeigt ${saal[s.best]} Plätze`;
+  $("#planBox").hidden=!saal;$("#meldung").hidden=!!saal&&!klein;
+  if(saal)plan(Math.min(n,saal[s.best]),saal.id);
+  $("#meldung p").textContent=klein?`Für Gruppen unter ${PREISE.mindestens} Personen erstellen wir Ihnen ein individuelles Angebot. Schicken Sie uns einfach Ihre Auswahl.`
+    :viel?`Für mehr als ${MAXPERS} Personen planen wir Ihre Tagung persönlich mit Ihnen. Schicken Sie uns einfach Ihre Auswahl.`
+    :`An runden Tischen bieten wir Platz für ${SAELE[2].rund} Personen. In Tischreihen passen bis zu ${MAXPERS} Personen in den großen Saal.`;
+  $("#zuReihen").hidden=klein||viel;
+  zaehle(r.anfrage?null:r.summe);
+  $("#jegast").textContent=r.anfrage?"Wir erstellen Ihnen ein persönliches Angebot":`rund ${eurKurz(Math.round(r.summe/n/100)*100)} je Person bei ${personen(n)}${s.tage>1?`, ${tageText(s.tage)}`:""}`;
+  $("#posten").innerHTML=r.zeilen.map(z=>`<div><dt>${html(z.t)}</dt><dd>${eur(z.c)}</dd>${z.d?`<dd class="det">${z.d.split(", ").map(x=>`<span>${x}</span>`).join(", ")}</dd>`:""}</div>`).join("");
+  $("#abend").hidden=!p.abend;
+  const liste=(q,l)=>$(q).innerHTML=l.filter(Boolean).map(x=>`<li>${x}</li>`).join("");
+  liste("#drin",["Kaffee und alkoholfreie Kaltgetränke während der Tagung",p.pausen===1?"Eine Kaffeepause pro Tag":`${p.pausen===2?"Zwei":"Vier"} Kaffeepausen pro Tag`,p.mittag&&"Mittagessen",p.abend&&"Gemeinsames Abendessen","Tagungstechnik nach Bedarf",(s.ez||s.dz)&&"Frühstück für Übernachtungsgäste","Gesetzliche Mehrwertsteuer"]);
+  liste("#extra",[!p.mittag&&"Mittagessen",p.abend?"Getränke am Abend, nach Verbrauch":"Abendessen",!(s.ez||s.dz)&&"Hotelzimmer","Teambuilding und Aktivitäten in der Region"]);
+  clearTimeout(ansageT);ansageT=setTimeout(()=>{$("#ansage").textContent=r.anfrage?"Preis auf Anfrage":`Schätzung ${eur(r.summe)}`},700);
+  if(!$("#post").hidden)mail();
+}
+
+/* ===== Anfrage (Demo, ohne Versand) ===== */
+$("#zurAnfrage").onclick=()=>{$("#anfrage").hidden=false;$("#anfrage").scrollIntoView();$("#h-anf").focus({preventScroll:true})};
+$("#datum").onchange=()=>{
+  const v=$("#datum").value,i=$("#datInfo");if(!v){i.textContent="";return}
+  const [j,mo,t]=v.split("-").map(Number);
+  i.textContent=`Das ist ein ${new Date(j,mo-1,t).toLocaleDateString("de-DE",{weekday:"long"})}.${j!==2027?" Die Preise gelten für 2027.":""}`;
+};
+function mail(){
+  const f=new FormData($("#form")),r=rechne(s),saal=saalFuer(r.n,s.best),d=f.get("datum");
+  $("#mailtext").textContent=[
+    `Name: ${f.get("name")}`,f.get("firma")?`Firma: ${f.get("firma")}`:null,`E-Mail: ${f.get("mail")}`,f.get("tel")?`Telefon: ${f.get("tel")}`:null,
+    `Erster Tagungstag: ${d?d.split("-").reverse().join("."):"noch offen"}`,`Dauer: ${tageText(s.tage)}`,"",
+    `Personen: ${r.n}`,`Saal: ${saal?saal.name:"persönlich zu klären"}, ${BESTUHLUNG[s.best]}${aufAnfrage(s.best)?" (Personenzahl auf Anfrage)":""}`,
+    r.anfrage?`Gewünschte Pauschale: ${r.p.name}`:null,
+    `Kaffeepausen${s.tage>1?" pro Tag":""}: ${s.pausen.map(i=>PAUSEN.find(p=>p.id===i).name).join(", ")||"noch offen"}`,
+    `Technik: ${s.technik.map(i=>TECHNIK[i]).join(", ")||"keine Angabe"}`,"",
+    ...r.zeilen.map(z=>`${z.t}: ${eur(z.c)}${z.d?` (${z.d})`:""}`),
+    r.anfrage?"Schätzung gesamt: individuelles Angebot nötig":`Schätzung gesamt: ${eur(r.summe)}`,
+    r.p.abend?"Zuzüglich Getränke am Abend nach Verbrauch":null,
+    f.get("text")?`\nNachricht:\n${f.get("text")}`:null
+  ].filter(x=>x!==null).join("\n");
+}
+$("#form").onsubmit=e=>{e.preventDefault();mail();$("#post").hidden=false;$("#post").scrollIntoView({block:"center"});$("#post h3").focus({preventScroll:true})};
+const leiste=()=>$("#leiste").classList.toggle("weg",$("#summe").getBoundingClientRect().top<innerHeight-80);
+addEventListener("scroll",leiste,{passive:true});addEventListener("resize",leiste);leiste();
+
+$$("[name=pauschale]").forEach(i=>i.checked=i.value===s.pauschale);$$("[name=best]").forEach(i=>i.checked=i.value===s.best);
+$$("[name=tage]").forEach(i=>i.checked=+i.value===s.tage);$$("[data-technik]").forEach(i=>i.checked=false);
+zeige();
+</script>
+</body>
+</html>
